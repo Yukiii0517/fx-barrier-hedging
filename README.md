@@ -4,7 +4,7 @@ For a daily monitored up-and-out call, should the hedge move all the way back to
 
 ![Learned minus fixed band scores at four simulated market conditions, with negative values favouring the learned band](comparison.png)
 
-At the training volatility of 10%, the learned band saved a small amount in expected cost. Its extra tracking error was small enough to leave a net improvement of 0.010 basis points. At 15%, the tracking penalty grew and the fixed band won.
+In the reference run at the training volatility of 10%, the learned band saved a small amount in expected cost. Its extra tracking error was small enough to leave a net improvement of 0.010 basis points. At 15%, the tracking penalty grew and the fixed band won.
 
 | Simulation | Learned minus fixed, bp | Adjusted interval, bp |
 |---|---:|---:|
@@ -15,6 +15,10 @@ At the training volatility of 10%, the learned band saved a small amount in expe
 
 [Stress results](simultaneous.csv) use 2,097,152 fresh paths per scenario and a one-way fee of one basis point. Each policy sees the same paths. The intervals use batch resampling with a Bonferroni adjustment across eight contrasts. They condition on the fitted policies. The [initial evaluation](summary.csv) uses a separate sample of 262,144 paths per scenario.
 
+## Does the ranking survive a refit?
+
+A [full CPU refit](cpu_simultaneous.csv) and a [replay of the CUDA-trained policy](paired_replay_simultaneous.csv) both favoured the learned band at 10%. At 15%, the CPU refit scored 0.142 bp worse than the fixed rule, while the CUDA-trained policy scored 0.223 bp better. The intervals above measure path uncertainty for a given fit. They omit variation across fits. Different random draws and fitted weights prevent a hardware-only interpretation.
+
 ## Contract and policy
 
 - The simulated spot and strike start at one. The barrier is 1.04, maturity is 21 trading days and both interest rates are zero. A touch permanently cancels the option.
@@ -23,6 +27,8 @@ At the training volatility of 10%, the learned band saved a small amount in expe
 - [stress.py](stress.py) checks turnover and drawdown. [verify.py](verify.py) reconciles the cash flows, trades and knockout logic. Inspect [the example path](path.csv), [actions](actions.csv) and [fee sweep](frontier.csv).
 
 Download [dashboard.html](dashboard.html) and open it locally to inspect a saved hedge action. The [CUDA evaluation](cuda_summary.csv) and [separate replay](paired_replay_simultaneous.csv) provide checks on a second set of fits. All prices and paths here are simulated.
+
+The additional CPU run used Python 3.12, PyTorch 2.16.0, NumPy 2.2.6 and SciPy 1.15.3 with the full settings.
 
 ## Run
 
