@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fx Barrier Hedging</title><style>:root{color-scheme:light;--navy:#142f44;--teal:#006963;--muted:#4a6473;--line:#ccdddf;--sky:#e4f0f0}*{box-sizing:border-box}body{margin:0;background:#f5f8f7;color:var(--navy);font:17px/1.55 Georgia,serif}main{max-width:1020px;margin:auto;padding:38px clamp(16px,4vw,42px) 65px}.brand,h1,h2,h3,button,select,input,label,small,.tile b,th,td,.tag,a.bar{font-family:Arial,sans-serif}.brand{display:flex;justify-content:space-between;gap:14px;text-transform:uppercase;letter-spacing:1.7px;font-size:12px;font-weight:700;color:var(--teal);padding-bottom:16px;border-bottom:2px solid var(--teal)}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-1.3px;line-height:1.1;margin:25px 0 12px}h2{font-size:23px;margin:30px 0 10px;line-height:1.26}h3{font-size:18px;margin:16px 0 6px;color:var(--teal)}p{max-width:78ch;margin:12px 0}a{color:var(--teal);text-underline-offset:3px}small,.tag{font-size:14px;color:var(--muted);display:block}.tag{font-weight:bold;color:var(--teal);letter-spacing:1px;text-transform:uppercase;font-size:12px}button,select,input,a.bar{font-size:15px;font-weight:600;padding:11px 14px;border:1px solid #aac5c8;background:white;color:var(--navy);border-radius:7px;max-width:100%}button,a.bar{cursor:pointer;display:inline-block;text-decoration:none}.primary,a.bar{background:var(--teal);color:#fff;border:1px solid var(--teal)}.flex{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:18px 0}label{font-weight:bold;font-size:13px;color:var(--muted);max-width:100%}select,input{display:block;margin-top:4px;font-weight:normal}button:hover,a.bar:hover{filter:brightness(.94)}section,.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,26px);margin:15px 0}section h2{margin:13px 0 20px}article{margin:16px 0;background:var(--sky);padding:15px 20px;border-left:4px solid var(--teal)}article h3{margin-top:2px}article p{margin:5px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(252px,100%),1fr));gap:14px}.tile{margin:0}.tile b{display:block;font-size:18px;margin:8px 0}.tile small{margin-bottom:14px}.tile a{display:block;margin:4px 0}.scroll{overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}th,td{padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px;text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left}th{color:var(--teal)}.question{font: bold clamp(22px,3vw,29px)/1.35 Georgia,serif;margin:22px 0}#pos{margin-left:auto}.meter{height:5px;background:var(--sky);border-radius:4px}.meter div{height:100%;background:var(--teal)}@media(max-width:540px){.brand{font-size:10px;letter-spacing:.8px}main{padding-top:23px}.flex{gap:8px}select,input{font-size:16px}#pos{margin:5px 0}.tile{padding:16px}th,td{padding:8px 5px;font-size:13px}}
+</style></head><body><main><div class="brand"><span>Financial Engineering</span><span>Scenario explorer</span></div><h1 id="name"></h1><p id="intro"></p><div id="inputs" class="flex"></div><section><span id="line" class="tag"></span><h2 id="decision"></h2><div class="scroll"><table id="result"></table></div><article><h3>Check your reasoning</h3><p id="check"></p></article><small id="source"></small></section>
+<script>
+const d=__DATA__,el=id=>document.getElementById(id), unique=(rows,key)=>[...new Set(rows.map(r=>r[key]))],f=(x,n=4)=>Number(x).toFixed(n);
+function add(id,title,options,value){let lab=document.createElement('label'),select=document.createElement('select');lab.textContent=title;select.id=id;
+ options.forEach(x=>select.add(new Option(x,x)));select.value=options.includes(String(value))?String(value):options[0];select.onchange=update;lab.append(select);el('inputs').append(lab)}
+function table(head,rows){let t=el('result');t.textContent='';[head,...rows].forEach((r,i)=>{let tr=t.insertRow();r.forEach(x=>{let c=document.createElement(i?'td':'th');c.textContent=x;tr.append(c)})})}
+function show(title,desc){el('name').textContent=title;el('intro').textContent=desc}
+const val=k=>el(k).value;
+if(d.shocks){
+ show('Callable bond valuation','Compare the same curve with and without the issuer’s exercise right. Prices are quoted per 100 of face value.');add('date','Curve date',unique(d.valuation,'date'),'2025-12-31');add('vol','Short-rate volatility in bp',unique(d.valuation,'sigma_bp'),'100');add('shock','Rate shift in bp',unique(d.shocks,'shift_bp'),'0')
+}else if(d.actions){
+ show('A daily barrier hedge','At each observation check survival, then decide whether to trade. Use a saved grid point, with a one-way cost of one basis point.');add('days','Days remaining',unique(d.actions,'days_left'),'21');add('spot','Current spot',unique(d.actions,'spot'),'1.035');add('prior','Incoming holding',unique(d.actions,'prior'),'0.1');add('state','Contract state',['Live','Prior touch'],'Live')
+}else{
+ show('A Treasury risk limit','Read one historical loss date for a US 5s10s steepener. Exposure is measured in dollars per basis point on each leg. The fee is 0.1 bp per leg.');add('date','Loss date',unique(d.clock,'loss_date'),'2022-09-23')
+}
+function update(){
+ let line,choice,task,src;
+ if(d.shocks){
+  let ok=r=>r.date===val('date')&&r.sigma_bp===val('vol'),a=d.shocks.find(r=>ok(r)&&r.shift_bp===val('shock')),b=d.valuation.find(ok);
+  line='Exercise after coupon payment'; choice='Issuer option value at this shift   '+f(a.option_cost);
+  table(['Contract','Base value','Shifted value'],[['Straight',f(b.bullet),f(a.bullet)],['Annual call',f(b.annual),f(a.annual)],['Year-three call only',f(b.once),'Base only']]);
+  task='At the unshifted curve the annual-call OAS is '+f(b.oas_bp,2)+' bp for a quote of 99. Explain why it can change with volatility even when the straight bond price is unchanged.';src='Sources · valuation.csv and shocks.csv'
+ }else if(d.actions){
+  let a=d.actions.find(r=>r.days_left===val('days')&&r.spot===val('spot')&&r.prior===val('prior'));if(!a){el('decision').textContent='No saved observation for this combination.';el('result').textContent='';el('check').textContent='Choose another tabulated spot or inventory.';return}
+  let live=val('state')==='Live'&&+a.spot<1.04,h=live?+a.target:0;
+  line=live?'Live at this observation':'Cancelled contract';choice='Target holding   '+f(h,5);
+  table(['Incoming','Live delta','Lower edge','Upper edge','Trade','Fee in bp'],[[f(a.prior,3),live?f(a.delta):'Inactive',live?f(a.low):'Inactive',live?f(a.high):'Inactive',f(h-a.prior),f(Math.abs(h-a.prior)*a.spot)]]);
+  task=live?'Compare the incoming position with the two edges. Would moving all the way to delta cause extra turnover?':'A previous touch cancels the claim. Any residual inventory must be closed. A position already closed has no further fee.';src='Source · actions.csv. This is an individual state calculation.'
+ }else{
+  let a=d.clock.find(r=>r.loss_date===val('date')),b=d.daily.filter(r=>r.date===a.loss_date);
+  line='Information '+a.observed+'   /   Position '+a.position_date;choice='Unit loss   '+f(b[0].loss_bp,2)+' bp';
+  table(['Rule','Quantile','DV01','Fee','Net loss','Breach'],b.map(r=>[r.method,f(r.q975_bp,3),f(r.limit_usd_per_bp,2),f(r.cost_usd,2),f(r.net_loss_usd,2),+r.breach?'Yes':'No']));
+  task='Compute the net loss from the unrounded position and fee. Compare it with 10,000 dollars. Does a forecast exception give the same answer?';src='Sources · daily.csv and clock.csv. The illustration uses historical fitted curves.'
+ }
+ el('line').textContent=line;el('decision').textContent=choice;el('check').textContent=task;el('source').textContent=src
+}
+update()
+</script>
+</main></body></html>
